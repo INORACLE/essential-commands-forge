@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="essential_commands"
+version="0.35.3"
+displayName="Essential Commands (Forge)"
+description='''
+Configurable, permissions-backed utility commands for Forge servers (tpa, home, warp, spawn, back, nick, rtp).
+'''
+logoFile="assets/essential_commands/icon.jpg"
+
+[[dependencies.essential_commands]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.essential_commands]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"

@@ -1,0 +1,82 @@
+package com.fibermc.essentialcommands.commands;
+
+import com.fibermc.essentialcommands.access.ServerPlayerEntityAccess;
+import com.fibermc.essentialcommands.commands.suggestions.ListSuggestion;
+import com.fibermc.essentialcommands.playerdata.PlayerData;
+import com.fibermc.essentialcommands.teleportation.PlayerTeleporter;
+import com.fibermc.essentialcommands.text.ECText;
+import com.fibermc.essentialcommands.text.TextFormatType;
+import com.fibermc.essentialcommands.types.MinecraftLocation;
+import com.fibermc.essentialcommands.types.NamedMinecraftLocation;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.Message;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.Map.Entry;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+public class HomeCommand implements Command<CommandSourceStack> {
+   public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+      PlayerData senderPlayerData = ((ServerPlayerEntityAccess)((CommandSourceStack)context.getSource()).getPlayerOrException()).ec$getPlayerData();
+      String homeName = StringArgumentType.getString(context, "home_name");
+      return exec(senderPlayerData, homeName);
+   }
+
+   private static PlayerData getTargetPlayerData(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+      return ((ServerPlayerEntityAccess)((CommandSourceStack)context.getSource()).getPlayerOrException()).ec$getPlayerData();
+   }
+
+   public static String getSoleHomeName(PlayerData playerData) throws CommandSyntaxException {
+      Set<String> homeNames = playerData.getHomeNames();
+      ECText ecText = ECText.access(playerData.getPlayer());
+      if (homeNames.size() > 1) {
+         throw CommandUtil.createSimpleException(ecText.getText("cmd.home.tp.error.shortcut_more_than_one", TextFormatType.Error));
+      } else if (homeNames.isEmpty()) {
+         throw CommandUtil.createSimpleException(ecText.getText("cmd.home.tp.error.shortcut_none_exist", TextFormatType.Error));
+      } else {
+         return homeNames.stream().findAny().get();
+      }
+   }
+
+   public int runDefault(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+      PlayerData playerData = ((ServerPlayerEntityAccess)((CommandSourceStack)context.getSource()).getPlayerOrException()).ec$getPlayerData();
+      return exec(playerData, getSoleHomeName(playerData));
+   }
+
+   private static int exec(PlayerData senderPlayerData, String homeName) throws CommandSyntaxException {
+      return exec(senderPlayerData, senderPlayerData, homeName);
+   }
+
+   public static int exec(PlayerData senderPlayerData, PlayerData targetPlayerData, String homeName) throws CommandSyntaxException {
+      MinecraftLocation loc = targetPlayerData.getHomeLocation(homeName);
+      ECText ecText = ECText.access(senderPlayerData.getPlayer());
+      if (loc == null) {
+         Message msg = ecText.getText("cmd.home.tp.error.not_found", TextFormatType.Error, Component.literal(homeName));
+         throw new CommandSyntaxException(new SimpleCommandExceptionType(msg), msg);
+      } else {
+         MutableComponent homeNameText = ecText.getText("cmd.home.location_name", TextFormatType.Default, ecText.accent(homeName));
+         PlayerTeleporter.requestTeleport(senderPlayerData, loc, homeNameText);
+         return 1;
+      }
+   }
+
+   public static class Suggestion {
+      public static final SuggestionProvider<CommandSourceStack> LIST_SUGGESTION_PROVIDER = ListSuggestion.ofContext(HomeCommand.Suggestion::getSuggestionsList);
+
+      public static List<String> getSuggestionsList(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+         return new ArrayList<>(HomeCommand.getTargetPlayerData(context).getHomeNames());
+      }
+
+      public static Set<Entry<String, NamedMinecraftLocation>> getSuggestionEntries(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+         return HomeCommand.getTargetPlayerData(context).getHomeEntries();
+      }
+   }
+}

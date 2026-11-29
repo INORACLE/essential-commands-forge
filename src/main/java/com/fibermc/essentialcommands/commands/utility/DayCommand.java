@@ -1,0 +1,26 @@
+package com.fibermc.essentialcommands.commands.utility;
+
+import com.fibermc.essentialcommands.playerdata.PlayerData;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
+
+public class DayCommand implements Command<CommandSourceStack> {
+   public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+      CommandSourceStack source = (CommandSourceStack)context.getSource();
+      PlayerData playerData = PlayerData.accessFromContextOrThrow(context);
+      ServerLevel world = source.getServer().overworld();
+      if (world.isDay()) {
+         playerData.sendCommandFeedback("cmd.day.error.already_daytime");
+         return -1;
+      } else {
+         long time = world.getDayTime();
+         long timeToDay = 24000L - time % 24000L;
+         world.setDayTime(time + timeToDay);
+         playerData.sendCommandFeedback("cmd.day.feedback");
+         return 1;
+      }
+   }
+}
