@@ -151,7 +151,7 @@ Operators therefore keep working out of the box. If you need per-player granular
 
 | Key | Default | Purpose |
 |---|---|---|
-| `language` | `en_us` | Language file to load from `assets/essential_commands/lang` |
+| `language` | `zh_cn` | Language of all command output and feedback |
 | `enable_afk` | `true` | Enable AFK detection |
 | `auto_afk_ticks` | `6000` | Idle ticks before a player is marked AFK |
 | `invuln_while_afk` | `true` | Make AFK players invulnerable |
@@ -201,8 +201,9 @@ This port is a source-level port, not a wrapper. Behaviour is preserved; the loa
 | Events | Fabric event API | Local event bus driven by Forge events |
 | Vanish integration | `melius-vanish` | Not integrated; `/near` shows all players |
 | Mod metadata | `fabric.mod.json` | `META-INF/mods.toml` |
+| Languages | 9 locale files | Simplified Chinese only |
 
-Everything else — command behaviour, config format, data layout, language files and message keys — is unchanged from 0.35.3.
+Everything else — command behaviour, config format, data layout and message keys — is unchanged from 0.35.3. The locale set is reduced to `zh_cn`, completed to the full 101 keys.
 
 ---
 
@@ -210,5 +211,6 @@ Everything else — command behaviour, config format, data layout, language file
 
 - Original mod: **John Paul R.** ([John-Paul-R/Essential-Commands](https://github.com/John-Paul-R/Essential-Commands)), MIT licensed.
 - Forge port: community port, MIT licensed, following the upstream license.
+- Chinese translation: based on the upstream `zh_cn` strings, extended with the 18 keys that were missing.
 
 This project is distributed under the MIT license. See [LICENSE](LICENSE).

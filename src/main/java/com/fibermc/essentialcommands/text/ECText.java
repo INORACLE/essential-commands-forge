@@ -34,7 +34,7 @@ public abstract class ECText {
    protected final Map<String, String> stringMap;
    private static final Gson GSON = new Gson();
    private static final Pattern TOKEN_PATTERN = Pattern.compile("%(\\d+\\$)?[\\d.]*[df]");
-   public static final String DEFAULT_LANGUAGE_SPEC = "en_us";
+   public static final String DEFAULT_LANGUAGE_SPEC = "zh_cn";
    private static volatile ECText instance = create(EssentialCommands.CONFIG.LANGUAGE);
    private static MinecraftServer server;
 
@@ -54,8 +54,8 @@ public abstract class ECText {
       try {
          InputStream inputStream = ECText.class.getResourceAsStream(resourceLocation);
          if (inputStream == null) {
-            EssentialCommands.LOGGER.info(String.format("No EC lang file for the language '%s' found. Defaulting to 'en_us'.", langId));
-            inputStream = ECText.class.getResourceAsStream(String.format("/assets/essential_commands/lang/%s.json", "en_us"));
+            EssentialCommands.LOGGER.info(String.format("No EC lang file for the language '%s' found. Defaulting to 'zh_cn'.", langId));
+            inputStream = ECText.class.getResourceAsStream(String.format("/assets/essential_commands/lang/%s.json", DEFAULT_LANGUAGE_SPEC));
          }
 
          try {
