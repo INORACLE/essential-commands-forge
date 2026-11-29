@@ -38,6 +38,7 @@ dependencies {
     implementation 'org.yaml:snakeyaml:2.0'
     compileOnly 'org.jetbrains:annotations:22.0.0'
 
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.3.5"))
     implementation(jarJar("io.github.llamalad7:mixinextras-forge:0.3.5")) {
         jarJar.ranged(it, "[0.3.5,)")
@@ -47,6 +48,19 @@ dependencies {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
+}
+
+// Feed ForgeGradle's SRG mapping to the Mixin annotation processor so it can
+// emit the refmap the production jar needs.
+tasks.named('compileJava', JavaCompile).configure {
+    dependsOn 'createMcpToSrg'
+    def tsrg = layout.buildDirectory.file('createMcpToSrg/output.tsrg')
+    options.compilerArgs += [
+        "-AreobfTsrgFile=" + tsrg.get().asFile.absolutePath,
+        "-AoutRefMapFile=" + layout.buildDirectory.file('tmp/refmap.json').get().asFile.absolutePath,
+        "-AmappingTypes=tsrg",
+        "-AdefaultObfuscationEnv=searge"
+    ]
 }
 
 jar {
@@ -65,4 +79,9 @@ jar {
 
 tasks.named('processResources', ProcessResources).configure {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    // Ship the refmap the annotation processor produced.
+    from("build/tmp/refmap.json") {
+        rename { 'essential_commands.refmap.json' }
+    }
+    dependsOn 'compileJava'
 }

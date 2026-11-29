@@ -34,7 +34,7 @@ public class ServerScoreboardMixin {
    }
 
    @Inject(
-      method = {"updateScoreboardTeam"},
+      method = {"onTeamChanged"},
       at = {@At("RETURN")}
    )
    public void onUpdateScoreboardTeam(PlayerTeam team, CallbackInfo ci) {
@@ -45,7 +45,7 @@ public class ServerScoreboardMixin {
    }
 
    @Inject(
-      method = {"updateRemovedTeam"},
+      method = {"onTeamRemoved"},
       at = {@At("RETURN")}
    )
    public void onUpdateRemovedTeam(PlayerTeam team, CallbackInfo ci) {

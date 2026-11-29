@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin({DimensionDataStorage.class})
 public interface PersistentStateManagerInvoker {
-   @Invoker("getFile")
+   @Invoker("getDataFile")
    File invokeGetFile(String var1);
 }

@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.fibermc.essentialcommands.mixin",
   "compatibilityLevel": "JAVA_17",
+  "refmap": "essential_commands.refmap.json",
   "mixins": [
     "PlayerEntityMixin",
     "PlayerListS2CPacketActionMixin",

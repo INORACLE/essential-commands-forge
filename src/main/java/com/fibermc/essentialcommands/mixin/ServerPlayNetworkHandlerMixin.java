@@ -29,7 +29,7 @@ public class ServerPlayNetworkHandlerMixin {
    }
 
    @Inject(
-      method = {"onPlayerAction"},
+      method = {"handlePlayerAction"},
       at = {@At("RETURN")}
    )
    public void onPlayerAction(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
@@ -37,7 +37,7 @@ public class ServerPlayNetworkHandlerMixin {
    }
 
    @Inject(
-      method = {"onPlayerInteractBlock"},
+      method = {"handleUseItemOn"},
       at = {@At("RETURN")}
    )
    public void onPlayerInteractBlock(ServerboundUseItemOnPacket packet, CallbackInfo ci) {
@@ -45,7 +45,7 @@ public class ServerPlayNetworkHandlerMixin {
    }
 
    @Inject(
-      method = {"onPlayerInteractItem"},
+      method = {"handleUseItem"},
       at = {@At("RETURN")}
    )
    public void onPlayerInteractItem(ServerboundUseItemPacket packet, CallbackInfo ci) {
@@ -53,7 +53,7 @@ public class ServerPlayNetworkHandlerMixin {
    }
 
    @Inject(
-      method = {"onBoatPaddleState"},
+      method = {"handlePaddleBoat"},
       at = {@At("RETURN")}
    )
    public void onBoatPaddleState(ServerboundPaddleBoatPacket packet, CallbackInfo ci) {
@@ -61,7 +61,7 @@ public class ServerPlayNetworkHandlerMixin {
    }
 
    @Inject(
-      method = {"onPlayerInteractEntity"},
+      method = {"handleInteract"},
       at = {@At("RETURN")}
    )
    public void onPlayerInteractEntity(ServerboundInteractPacket packet, CallbackInfo ci) {

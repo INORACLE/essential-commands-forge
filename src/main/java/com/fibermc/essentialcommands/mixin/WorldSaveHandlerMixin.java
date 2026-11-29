@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({PlayerDataStorage.class})
 public class WorldSaveHandlerMixin {
    @Inject(
-      method = {"savePlayerData"},
+      method = {"save"},
       at = {@At("RETURN")}
    )
    public void onSavePlayerData(Player player, CallbackInfo ci) {
