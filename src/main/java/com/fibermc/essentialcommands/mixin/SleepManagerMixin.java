@@ -3,39 +3,38 @@ package com.fibermc.essentialcommands.mixin;
 import com.fibermc.essentialcommands.EssentialCommands;
 import com.fibermc.essentialcommands.access.ServerPlayerEntityAccess;
 import com.fibermc.essentialcommands.playerdata.PlayerData;
-import java.util.Iterator;
-import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.SleepStatus;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
+/**
+ * Keeps AFK players from counting toward the sleeping percentage, so one idle player
+ * cannot hold up the night skip for everyone else.
+ *
+ * <p>Vanilla rebuilds the counters from scratch at the start of {@code update}. Rather
+ * than adjusting a private counter afterwards, the spectator probe is answered "yes"
+ * for AFK players, which skips them in exactly the same place vanilla skips spectators.
+ */
 @Mixin(SleepStatus.class)
 public class SleepManagerMixin {
-    @Shadow
-    private int activePlayers;
 
-    @Inject(
+    @Redirect(
         method = "update",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerPlayer;isSpectator()Z"
-        ),
-        locals = LocalCapture.CAPTURE_FAILSOFT
+        )
     )
-    public void orIsAfk(List<ServerPlayer> players, CallbackInfoReturnable<Boolean> cir,
-                        int i, int j, Iterator<ServerPlayer> iterator, ServerPlayer serverPlayer) {
-        if (EssentialCommands.CONFIG.ENABLE_AFK && EssentialCommands.CONFIG.AUTO_AFK_ENABLED) {
-            PlayerData playerData = ((ServerPlayerEntityAccess) serverPlayer).ec$getPlayerData();
-            if (!serverPlayer.isSpectator()
-                && !serverPlayer.isSleeping()
-                && playerData.ticksSinceLastActionOrMove() > EssentialCommands.CONFIG.AUTO_AFK_TICKS) {
-                this.activePlayers--;
-            }
+    private boolean ec$treatAfkAsSpectator(ServerPlayer player) {
+        if (player.isSpectator()) {
+            return true;
         }
+        if (!EssentialCommands.CONFIG.ENABLE_AFK || !EssentialCommands.CONFIG.AUTO_AFK_ENABLED) {
+            return false;
+        }
+        PlayerData playerData = ((ServerPlayerEntityAccess) player).ec$getPlayerData();
+        return playerData.ticksSinceLastActionOrMove() > EssentialCommands.CONFIG.AUTO_AFK_TICKS;
     }
 }

@@ -58,6 +58,7 @@ tasks.named('compileJava', JavaCompile).configure {
     options.compilerArgs += [
         "-AreobfTsrgFile=" + tsrg.get().asFile.absolutePath,
         "-AoutRefMapFile=" + layout.buildDirectory.file('tmp/refmap.json').get().asFile.absolutePath,
+        "-AoutRefMapDirectory=" + layout.buildDirectory.dir('tmp/refmapdir').get().asFile.absolutePath,
         "-AmappingTypes=tsrg",
         "-AdefaultObfuscationEnv=searge"
     ]
@@ -82,8 +83,31 @@ jar {
  * have, or when the annotation processor omits it from the refmap. Without this guard a
  * stale mapping surfaces only as a FATAL at server start.
  */
-tasks.register('verifyMixinTargets') {
+/**
+ * The Mixin annotation processor emits entries for @Inject/@At targets but silently
+ * skips @Shadow fields and @Invoker methods. Fill those in from ForgeGradle's TSRG so
+ * production runs never fall back to a literal (unmapped) member name.
+ */
+tasks.register('supplementRefmap') {
     dependsOn 'compileJava'
+    def refmapFile = layout.buildDirectory.file('tmp/refmap.json')
+    inputs.file 'tools/supplement_refmap.py'
+    inputs.file layout.buildDirectory.file('createMcpToSrg/output.tsrg')
+    inputs.file refmapFile
+    outputs.upToDateWhen { false }
+    doLast {
+        def target = refmapFile.get().asFile
+        if (!target.exists()) {
+            throw new GradleException("Refmap not produced by the annotation processor: " + target)
+        }
+        exec {
+            commandLine 'python', file('tools/supplement_refmap.py').absolutePath, projectDir.absolutePath
+        }
+    }
+}
+
+tasks.register('verifyMixinTargets') {
+    dependsOn 'supplementRefmap'
     def refmapFile = layout.buildDirectory.file('tmp/refmap.json')
     def mixinConfig = file('src/main/resources/essential_commands.mixins.json')
     doLast {
@@ -99,6 +123,28 @@ tasks.register('verifyMixinTargets') {
         if (!empty.isEmpty()) {
             throw new GradleException("Mixin classes with no refmap entries: " + empty.join(', '))
         }
+
+        // Every @Shadow field and @Invoker method in the sources must carry a mapping,
+        // otherwise production silently falls back to the literal member name.
+        def mixinDir = file('src/main/java/com/fibermc/essentialcommands/mixin')
+        def shadowRe = ~/@Shadow[\s\S]{0,200}?[\w.$]+\s+(\w+)\s*[;(]/
+        def invokerRe = ~/@Invoker\(\s*"(\w+)"/
+        def uncovered = []
+        mixinDir.eachFile { f ->
+            if (!f.name.endsWith('.java')) return
+            def key = 'com/fibermc/essentialcommands/mixin/' + f.name[0..-6]
+            def mappedMembers = refmap.mappings[key] ?: [:]
+            def text = f.text
+            (text =~ shadowRe).each { m ->
+                if (!mappedMembers.containsKey(m[1])) uncovered << (f.name + ' @Shadow ' + m[1])
+            }
+            (text =~ invokerRe).each { m ->
+                if (!mappedMembers.containsKey(m[1])) uncovered << (f.name + ' @Invoker ' + m[1])
+            }
+        }
+        if (!uncovered.isEmpty()) {
+            throw new GradleException("Mixin members without a mapping: " + uncovered.join(', '))
+        }
     }
 }
 
@@ -108,9 +154,11 @@ tasks.named('build').configure {
 
 tasks.named('processResources', ProcessResources).configure {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    // Ship the refmap the annotation processor produced.
+    // Ship the refmap the annotation processor produced, plus the entries the
+    // processor cannot emit on its own (@Shadow fields, @Invoker methods).
     from("build/tmp/refmap.json") {
         rename { 'essential_commands.refmap.json' }
     }
-    dependsOn 'compileJava'
+    dependsOn 'supplementRefmap'
+    mustRunAfter 'supplementRefmap'
 }
