@@ -77,6 +77,35 @@ jar {
     }
 }
 
+/**
+ * Fails the build when a mixin declares a target the production (SRG) runtime does not
+ * have, or when the annotation processor omits it from the refmap. Without this guard a
+ * stale mapping surfaces only as a FATAL at server start.
+ */
+tasks.register('verifyMixinTargets') {
+    dependsOn 'compileJava'
+    def refmapFile = layout.buildDirectory.file('tmp/refmap.json')
+    def mixinConfig = file('src/main/resources/essential_commands.mixins.json')
+    doLast {
+        def refmap = new groovy.json.JsonSlurper().parse(refmapFile.get().asFile)
+        def config = new groovy.json.JsonSlurper().parse(mixinConfig)
+        def declared = config.mixins.collect { config.package.replace('.', '/') + '/' + it }
+        def mapped = refmap.mappings.keySet()
+        def missing = declared.findAll { !mapped.contains(it) }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Mixin classes missing from refmap: " + missing.join(', '))
+        }
+        def empty = refmap.mappings.findAll { k, v -> v.isEmpty() }.keySet()
+        if (!empty.isEmpty()) {
+            throw new GradleException("Mixin classes with no refmap entries: " + empty.join(', '))
+        }
+    }
+}
+
+tasks.named('build').configure {
+    dependsOn 'verifyMixinTargets'
+}
+
 tasks.named('processResources', ProcessResources).configure {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     // Ship the refmap the annotation processor produced.

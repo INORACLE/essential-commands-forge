@@ -6,7 +6,6 @@
   "refmap": "essential_commands.refmap.json",
   "mixins": [
     "PlayerEntityMixin",
-    "PlayerListS2CPacketActionMixin",
     "PlayerManagerMixin",
     "ServerPlayNetworkHandlerMixin",
     "ServerPlayerEntityMixin",
